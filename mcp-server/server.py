@@ -995,7 +995,11 @@ def solidworks_sketch_and_extrude(params: SolidWorksSketchOnPlaneInput) -> str:
     """Draw a circle, rectangle, slot, or polygon on a plane and extrude it as a boss or cut.
 
     This is the main modeling entry point: one call creates a sketch and the feature built
-    from it, so the sketch object reference is never lost between calls.
+    from it, so the sketch object reference is never lost between calls. Pass
+    fully_define=true and keep the returned dimension names so later edits can stay in place.
+    When modifying an existing part, prefer in-place edits first (solidworks_update_dimension,
+    or solidworks_delete_feature plus recreating from the retained sketch); rebuilding the
+    whole model is the last resort and is far slower.
     """
 
     def op():
@@ -2014,7 +2018,12 @@ def solidworks_list_dimensions(params: SolidWorksDimensionListInput) -> str:
     annotations={"readOnlyHint": False, "destructiveHint": True, "idempotentHint": False, "openWorldHint": False},
 )
 def solidworks_delete_feature(params: SolidWorksDeleteFeatureInput) -> str:
-    """Delete a single feature and rebuild; use this to repair a wrong feature instead of rebuilding the model."""
+    """Delete a single feature and rebuild; use this to repair a wrong feature instead of rebuilding the model.
+
+    After deletion, recreate the feature with solidworks_extrude_sketch from the retained
+    sketch in the same open document; do not close the assembly or part to rebuild it from
+    scratch — in-place repair is much faster and preserves other features and mates.
+    """
 
     def op():
         _sw, model, scope = _active_edit_model(params.component)
